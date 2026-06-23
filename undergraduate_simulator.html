@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>本科生模拟器 v1.0</title>
+<style>
+  :root{
+    --bg:#f7fbff; --card:#ffffff; --ink:#263238; --muted:#607d8b;
+    --blue:#5aa9ff; --pink:#ff7aa2; --green:#55d18a; --yellow:#ffd166; --purple:#9b7bff; --orange:#ff9f43;
+    --danger:#ff5c7a; --shadow:0 14px 40px rgba(61,83,120,.14); --radius:22px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:"Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color:var(--ink); background:
+    radial-gradient(circle at 10% 10%, #ffe5ef 0 18%, transparent 30%),
+    radial-gradient(circle at 92% 8%, #e4f2ff 0 20%, transparent 32%),
+    linear-gradient(135deg,#f7fbff,#fff7fb 55%,#f7fff9); min-height:100vh;}
+  a{color:#2667ff;text-decoration:none;font-weight:800}
+  button{border:none;border-radius:14px;padding:10px 14px;font-weight:800;cursor:pointer;transition:.18s transform,.18s box-shadow,.18s filter;background:linear-gradient(135deg,#fff,#eef7ff);box-shadow:0 8px 18px rgba(46,86,150,.13);color:#29435a}
+  button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 24px rgba(46,86,150,.18);filter:saturate(1.08)}
+  button:active:not(:disabled){transform:translateY(1px) scale(.98)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.3)}
+  .primary{background:linear-gradient(135deg,#5aa9ff,#9b7bff);color:#fff}
+  .danger{background:linear-gradient(135deg,#ff7aa2,#ff5c7a);color:#fff}
+  .ok{background:linear-gradient(135deg,#55d18a,#2accc3);color:#fff}
+  .warn{background:linear-gradient(135deg,#ffd166,#ff9f43);color:#4a3200}
+  .ghost{background:rgba(255,255,255,.78)}
+  .app{max-width:1480px;margin:0 auto;padding:22px}
+  .start{min-height:100vh;display:grid;place-items:center;padding:22px}
+  .hero{width:min(1080px,100%);background:rgba(255,255,255,.82);backdrop-filter:blur(12px);box-shadow:var(--shadow);border-radius:34px;padding:34px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.9)}
+  .hero:before{content:"🎓";position:absolute;font-size:170px;right:28px;top:8px;opacity:.12;transform:rotate(10deg)}
+  .title{font-size:46px;margin:0 0 8px;font-weight:1000;letter-spacing:1px;background:linear-gradient(90deg,#2667ff,#ff7aa2,#ff9f43);-webkit-background-clip:text;color:transparent}
+  .subtitle{color:var(--muted);line-height:1.8;margin:8px 0 18px}
+  .meta{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}.pill{background:#f1f7ff;border:1px solid #e2efff;border-radius:999px;padding:8px 12px;color:#456;font-weight:700}
+  .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:22px 0}
+  .role-card{background:linear-gradient(180deg,#fff,#f8fbff);border:2px solid transparent;border-radius:20px;padding:16px;box-shadow:0 10px 24px rgba(66,102,140,.1);cursor:pointer;transition:.18s}
+  .role-card:hover{transform:translateY(-3px)}.role-card.selected{border-color:#7d8cff;box-shadow:0 0 0 5px rgba(125,140,255,.12)}
+  .role-card h3{margin:0 0 8px}.role-card p{margin:4px 0;color:#607d8b;line-height:1.55;font-size:14px}
+  .game{display:none}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.game-title{font-size:30px;font-weight:1000}.layout{display:grid;grid-template-columns:320px minmax(430px,1fr) 430px;gap:16px;align-items:start}
+  .card{background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.88);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px;overflow:hidden}
+  .card h2{font-size:18px;margin:0 0 12px;display:flex;align-items:center;gap:8px}.small{font-size:12px;color:var(--muted)}
+  .stat{margin:12px 0}.stat-row{display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-bottom:6px}.bar{height:13px;background:#edf3fa;border-radius:999px;overflow:hidden}.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#5aa9ff,#55d18a);width:0%}.bar.energy>i{background:linear-gradient(90deg,#ff9f43,#ffd166)}.bar.social>i{background:linear-gradient(90deg,#ff7aa2,#9b7bff)}.bar.favor>i{background:linear-gradient(90deg,#55d18a,#5aa9ff)}
+  .coins{display:flex;align-items:center;justify-content:space-between;background:#fff8df;border:1px solid #ffe59f;border-radius:16px;padding:10px;margin-top:12px;font-weight:900}.buff-list,.done-list,.log{max-height:230px;overflow:auto;padding-right:6px}.done-list{max-height:410px}.log{max-height:410px;background:#f8fbff;border-radius:16px;padding:12px;border:1px solid #e8f0fa}
+  .log p{margin:0 0 10px;line-height:1.55;color:#455a64;font-size:13px}.buff{display:inline-flex;align-items:center;gap:4px;background:#eef6ff;border:1px solid #dbeeff;border-radius:999px;padding:7px 10px;margin:3px;font-size:12px;font-weight:800}.empty{color:#90a4ae;font-size:13px;line-height:1.7}
+  .score-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}.score-box{background:#f8fbff;border:1px solid #e7f0fb;border-radius:16px;padding:10px;text-align:center}.score-box b{font-size:22px;color:#2667ff}.rules{font-size:12px;color:#607d8b;line-height:1.65;background:#fbfdff;border-radius:14px;padding:10px;border:1px dashed #d4e7ff}
+  .info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.info-tile{padding:13px;border-radius:18px;background:linear-gradient(135deg,#fff,#f2f8ff);border:1px solid #e4eefc;text-align:center}.info-tile strong{display:block;font-size:20px;margin-top:4px}
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.slots{display:grid;gap:12px}.slot{background:linear-gradient(180deg,#fff,#fbfdff);border:1px solid #e4edf9;border-radius:20px;padding:14px;box-shadow:0 8px 20px rgba(70,100,140,.08)}.slot-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.tag{font-size:12px;border-radius:999px;padding:5px 8px;background:#edf3ff;color:#4361ee;font-weight:900}.task-title{font-weight:1000;margin:6px 0 10px;font-size:16px}.task-score{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.mini{background:#f7f9fc;border:1px solid #e8edf5;border-radius:12px;padding:7px;text-align:center;font-size:12px}.mini b{display:block;font-size:16px}.slot-actions,.promo-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.reviewing{background:#fff7e8;border-color:#ffe0a8}.done-item{border:1px solid #e9f0fb;border-radius:16px;padding:12px;margin:10px 0;background:#fff}.done-item h4{margin:0 0 6px}.done-meta{font-size:12px;line-height:1.7;color:#50606b}.modal-mask{position:fixed;inset:0;background:rgba(23,31,48,.45);display:none;align-items:center;justify-content:center;z-index:1000;padding:18px}.modal{width:min(760px,100%);max-height:90vh;overflow:auto;background:linear-gradient(180deg,#fff,#fbfdff);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.25);padding:24px;border:1px solid rgba(255,255,255,.9);animation:pop .18s ease-out}.modal.baoyan{background:radial-gradient(circle at 20% 0,#fff2bf,transparent 38%),linear-gradient(135deg,#fff,#edf4ff 55%,#fff0f7);border:2px solid #ffd166}.modal.end{background:radial-gradient(circle at 80% 10%,#ffe5ef,transparent 34%),linear-gradient(135deg,#fff,#f2fff7)}@keyframes pop{from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}.modal h3{margin:0 0 12px;font-size:24px}.modal-body{line-height:1.75;color:#40515d}.modal-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;justify-content:flex-end}.option-list{display:grid;gap:10px}.option{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border:1px solid #e7edf7;background:#f9fcff;border-radius:16px;padding:12px}.option div{line-height:1.55}.option b{display:block}.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.shop-item{border:1px solid #e8eef7;border-radius:16px;padding:12px;background:#fff}.shop-item h4{margin:0 0 6px}.shop-item p{margin:4px 0;font-size:12px;color:#607d8b;line-height:1.55}.achievements{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}.ach{border-radius:14px;padding:10px;border:1px solid #e6edf7;background:#f7fbff;font-weight:900}.ach.off{filter:grayscale(1);opacity:.48}.footer-tip{color:#78909c;font-size:12px;text-align:center;margin-top:10px}
+  @media(max-width:1180px){.layout{grid-template-columns:1fr}.actions{grid-template-columns:repeat(2,1fr)}.info-grid{grid-template-columns:1fr}.topbar{display:block}.app{padding:12px}}
+</style>
+</head>
+<body>
+<div id="start" class="start">
+  <div class="hero">
+    <h1 class="title">《本科生模拟器》</h1>
+    <div class="meta">
+      <span class="pill">版本：v1.0</span><span class="pill">作者：<a href="https://github.com/" target="_blank">垂直线</a></span><span class="pill">项目地址：<a href="https://github.com/" target="_blank">GitHub 仓库地址</a></span><span class="pill">测试人员：垂直线</span>
+    </div>
+    <p class="subtitle">这是一款轻快活泼的中文文字小游戏。你将从大一开始规划本科生涯，通过刷网课、做兼职、想选题、做作业、写报告、参会答辩、购买校园商店道具等方式，努力完成本科毕业、保研上岸，甚至点亮更高阶的人生成就。</p>
+    <h2>🎭 角色选择模块</h2>
+    <div id="roleList" class="roles"></div>
+    <button class="primary" id="startBtn">🚀 开始新的生涯</button>
+    <p class="footer-tip">提示：游戏内所有弹窗均为自定义弹窗，所有关键数值变化都会记录到游戏日志。</p>
+  </div>
+</div>
+
+<div id="game" class="game app">
+  <div class="topbar">
+    <div class="game-title">🎓 本科生模拟器 <span class="small">v1.0</span></div>
+    <div><button class="ghost" onclick="showRules()">📘 规则说明</button> <button class="danger" onclick="confirmRestart()">🔄 我要重开</button></div>
+  </div>
+  <div class="layout">
+    <aside>
+      <section class="card">
+        <h2>🧑‍🎓 个人属性栏</h2>
+        <div id="stats"></div>
+        <div class="coins"><span>🪙 当前金币值</span><strong id="coinText">1</strong></div>
+        <button class="warn" style="width:100%;margin-top:12px" onclick="openShop()">🛒 商店购买</button>
+      </section>
+      <section class="card"><h2>✨ Buff栏</h2><div id="buffs" class="buff-list"></div></section>
+      <section class="card"><h2>🏆 学业成果栏</h2><div id="scoreBoard"></div><div class="rules">A类任务：国家级竞赛 / 核心专业课程，学业分 +4<br>B类任务：省级竞赛 / 专业必修课，学业分 +2<br>C类任务：校级竞赛 / 公共选修课，学业分 +1</div><div id="doneList" class="done-list"></div></section>
+    </aside>
+    <main>
+      <section class="card"><h2>📅 毕业信息栏</h2><div id="graduateInfo" class="info-grid"></div></section>
+      <section class="card"><h2>📜 游戏日志栏</h2><div id="log" class="log"></div></section>
+      <section class="card"><h2>🎮 操作栏</h2><div class="actions">
+        <button class="primary continuous" onclick="brushCourse()">🧑‍💻 刷网课</button>
+        <button class="warn continuous" onclick="partTime()">💼 做兼职</button>
+        <button class="ok continuous" onclick="workOn('topic')">💡 想选题</button>
+        <button class="ok continuous" onclick="workOn('practice')">🧪 做作业</button>
+        <button class="ok continuous" onclick="workOn('report')">📝 写报告</button>
+        <button class="primary" onclick="nextMonth()">⏭️ 进入下一个月</button>
+      </div><p class="small">持续操作每月仅可执行 1 次；瞬时操作可多次执行。</p></section>
+    </main>
+    <aside><section class="card"><h2>🧰 学业工作站栏</h2><div id="slots" class="slots"></div></section></aside>
+  </div>
+</div>
+
+<div id="modalMask" class="modal-mask">
+  <div id="modal" class="modal"><h3 id="modalTitle"></h3><div id="modalBody" class="modal-body"></div><div id="modalActions" class="modal-actions"></div></div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+const rnd = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const nowLabel = () => `第${Math.floor((S.month-1)/12)+1}年第${(S.month-1)%12+1}个月`;
+
+const ROLES = {
+  '普通考生': {desc:'没有任何属性变化。', add:{}},
+  '高考状元': {desc:'学习能力初始 +5。', add:{learning:5}},
+  '社交牛人': {desc:'社交能力初始 +5。', add:{social:5}},
+  '家境优渥': {desc:'金币值初始 +5。', add:{coins:5}},
+  '辅导员亲戚': {desc:'辅导员好感度初始 +5。', add:{favor:5}},
+  '天选之子': {desc:'学习能力、社交能力、辅导员好感度、金币值初始都 +2。', add:{learning:2,social:2,favor:2,coins:2}}
+};
+let selectedRole='普通考生';
+let S;
+
+function baseState(role){
+  const s={
+    role, month:1, target:'本科毕业', isBaoYan:false, ended:false,
+    energy:20, maxEnergy:20, learning:1, social:1, favor:1, coins:1,
+    slots:1, unlocked:{6:false,12:false,18:false}, tasks:[null], completed:[], logs:[],
+    onlineCount:0, firstAward:false, firstAFirst:false, hasRecommendation:false, hasLover:false,
+    metBig:false, metPretty:false, metSmart:false, deepBigCount:0, prettyAgainCount:0, smartAgainCount:0,
+    teaCount:0, travelCount:0, neverFailedReview:true, publishedCount:0,
+    continuousDone:false, monthBuy:{}, boughtOnce:{}, randomPool:[1,2,3,4,5,6,7,8,9,10,11,12,13],
+    buffs:{
+      tempTopicAdd:0,tempTopicTimes:0,tempTopicMul:1,tempPracticeAdd:0,tempPracticeTimes:0,tempPracticeMul:1,tempReportAdd:0,tempReportTimes:0,tempReportMul:1,
+      tempNextAwardSocietyMul:1,
+      permTopicAdd:0,permTopicTimes:0,permTopicMul:1,permPracticeAdd:0,permPracticeTimes:0,permPracticeMul:1,permReportAdd:0,permReportTimes:0,permReportMul:1,
+      monthlyEnergy:0
+    }, items:{keyboard:false,monitor:false}
+  };
+  Object.entries(ROLES[role].add).forEach(([k,v])=>s[k]+=v);
+  return s;
+}
+
+function initRoles(){
+  $('roleList').innerHTML = Object.entries(ROLES).map(([name,r])=>`<div class="role-card ${name===selectedRole?'selected':''}" onclick="selectRole('${name}')"><h3>${roleIcon(name)} ${name}</h3><p>${r.desc}</p></div>`).join('');
+}
+function roleIcon(n){return {'普通考生':'🙂','高考状元':'📚','社交牛人':'🎤','家境优渥':'💰','辅导员亲戚':'🧑‍🏫','天选之子':'🌟'}[n]||'🎭'}
+function selectRole(name){selectedRole=name;initRoles();}
+$('startBtn').onclick=()=>startGame(selectedRole);
+function startGame(role){
+  S=baseState(role);
+  S.logs.push(`【第1年第1个月】游戏目标：初始毕业目标为：本科毕业。通过任务获得学业分，达成本科毕业或保研要求。`);
+  S.logs.push(`【第1年第1个月】游戏规则：以 1 个月为 1 回合；持续操作每月仅可执行 1 次；瞬时操作每月可以无限次执行。`);
+  S.logs.push(`【第1年第1个月】操作提示：先开启新任务，再通过想选题、做作业、写报告提高三项分数，最后冲A评、冲B评或冲C评。`);
+  $('start').style.display='none'; $('game').style.display='block';
+  checkSlotUnlock(true); render();
+}
+
+function addLog(event, choice, result){
+  S.logs.unshift(`【${nowLabel()}】事件：${event}；选择：${choice}；结果：${result}`);
+  if(S.logs.length>300) S.logs.pop();
+}
+function render(){ if(!S) return; renderStats(); renderBuffs(); renderScores(); renderDone(); renderInfo(); renderLogs(); renderSlots(); updateContinuousButtons(); }
+function renderStats(){
+  const stats=[['精力值',S.energy,S.maxEnergy,'energy'],['学习能力',S.learning,20,'learn'],['社交能力',S.social,20,'social'],['辅导员好感度',S.favor,20,'favor']];
+  $('stats').innerHTML=stats.map(([n,v,max,cls])=>`<div class="stat"><div class="stat-row"><span>${n}</span><span>${v}/${max}</span></div><div class="bar ${cls}"><i style="width:${clamp(v/max*100,0,100)}%"></i></div></div>`).join('');
+  $('coinText').textContent=S.coins;
+}
+function buffItems(){
+  const b=S.buffs, out=[];
+  if(b.monthlyEnergy) out.push(`永久buff-每月精力值+${b.monthlyEnergy}`);
+  if(S.items.keyboard) out.push('永久buff-每次写报告变为精力值-3');
+  if(S.items.monitor) out.push('永久buff-刷网课变为精力值-1');
+  [['Topic','想选题'],['Practice','做作业'],['Report','写报告']].forEach(([k,n])=>{
+    if(b['perm'+k+'Times']) out.push(`永久buff-每次${n}多${k==='Topic'?'想':k==='Practice'?'做':'写'}${b['perm'+k+'Times']}次`);
+    if(b['perm'+k+'Add']) out.push(`永久buff-每次${n}分数+${b['perm'+k+'Add']}`);
+    if(b['perm'+k+'Mul']!==1) out.push(`永久buff-每次${n}分数乘以${fmt(b['perm'+k+'Mul'])}`);
+    if(b['temp'+k+'Times']) out.push(`临时buff-下次${n}多${k==='Topic'?'想':k==='Practice'?'做':'写'}${b['temp'+k+'Times']}次`);
+    if(b['temp'+k+'Add']) out.push(`临时buff-下次${n}分数+${b['temp'+k+'Add']}`);
+    if(b['temp'+k+'Mul']!==1) out.push(`临时buff-下次${n}分数乘以${fmt(b['temp'+k+'Mul'])}`);
+  });
+  if(b.tempNextAwardSocietyMul!==1) out.push(`临时buff-下一篇获奖的任务综测分乘以${fmt(b.tempNextAwardSocietyMul)}`);
+  if(S.hasRecommendation) out.push('已持有大牛导师推荐信');
+  if(S.hasLover) out.push('喜结良缘：拥有恋人');
+  return out;
+}
+function renderBuffs(){ const arr=buffItems(); $('buffs').innerHTML=arr.length?arr.map(x=>`<span class="buff">✨ ${x}</span>`).join(''):'<p class="empty">暂无 buff。去商店、参会或随机事件里碰碰运气吧。</p>'; }
+function academicScoreOf(cat){return cat==='A'?4:cat==='B'?2:1}
+function totals(){
+  const counts={A:0,B:0,C:0}; let academic=0, society=0;
+  S.completed.forEach(t=>{counts[t.category]++; academic+=academicScoreOf(t.category); society+=Math.round(t.societyScore||0);});
+  return {counts, academic, society};
+}
+function renderScores(){
+  const t=totals();
+  $('scoreBoard').innerHTML=`<div class="score-grid"><div class="score-box"><span>A类通过</span><b>${t.counts.A}</b></div><div class="score-box"><span>B类通过</span><b>${t.counts.B}</b></div><div class="score-box"><span>C类通过</span><b>${t.counts.C}</b></div><div class="score-box"><span>总学业分</span><b>${t.academic}</b></div><div class="score-box" style="grid-column:1/3"><span>总综测分</span><b>${t.society}</b></div></div>`;
+}
+function renderDone(){
+  if(!S.completed.length){$('doneList').innerHTML='<p class="empty">尚未完成任务。每项已完成任务会显示任务名称、等级、分数、综测加分、奖项或通过等级、已激活的宣传操作。</p>';return;}
+  $('doneList').innerHTML=S.completed.map((t,i)=>`<div class="done-item"><h4>${catIcon(t.category)} ${t.name}</h4><div class="done-meta">任务等级：${t.category} / 任务分数：${t.taskScore} / 综测加分：${Math.round(t.societyScore)} / 奖项或通过等级：${t.award}<br>已激活的宣传操作：${Object.keys(t.promos).filter(k=>t.promos[k]).join('、')||'暂无'}</div><div class="promo-actions">
+    <button onclick="promo(${i},'zhihu')" ${t.promos.zhihu?'disabled':''}>📢 发知乎分享</button>
+    <button onclick="promo(${i},'github')" ${t.promos.github?'disabled':''}>🐙 GitHub开源</button>
+    <button onclick="promo(${i},'moments')" ${t.promos.moments?'disabled':''}>🧑‍🤝‍🧑 朋友圈宣传</button>
+    <button onclick="promo(${i},'official')" ${(t.category!=='A'||t.promos.official)?'disabled':''}>🏫 学校官微报道</button>
+    <button onclick="conference(${i})" ${t.attended?'disabled':''}>🎤 参会答辩</button>
+  </div></div>`).join('');
+}
+function renderInfo(){
+  const remain=Math.max(0,48-S.month+1);
+  $('graduateInfo').innerHTML=`<div class="info-tile">当前游戏日期<strong>${nowLabel()}</strong></div><div class="info-tile">剩余毕业时间<strong>${remain}个月</strong></div><div class="info-tile">当前毕业目标<strong>${S.target}</strong></div>`;
+}
+function renderLogs(){ $('log').innerHTML=S.logs.map(x=>`<p>${escapeHtml(x)}</p>`).join(''); }
+function renderSlots(){
+  $('slots').innerHTML=S.tasks.map((task,i)=>{
+    if(!task) return `<div class="slot"><div class="slot-head"><b>任务槽 ${i+1}</b><span class="tag">空闲</span></div><p class="empty">每个空任务槽带有「开启新任务」按钮。</p><button class="primary" onclick="openTask(${i})">🆕 开启新任务</button></div>`;
+    const canSubmit=task.topic>0&&task.practice>0&&task.report>0&&!task.reviewing;
+    return `<div class="slot ${task.reviewing?'reviewing':''}"><div class="slot-head"><b>任务槽 ${i+1}</b><span class="tag">${task.reviewing?'评审中':'进行中'}</span></div><div class="task-title">📌 ${task.name}</div><div class="task-score"><div class="mini">选题分<b>${task.topic}</b></div><div class="mini">实践分<b>${task.practice}</b></div><div class="mini">报告分<b>${task.report}</b></div><div class="mini">任务总分<b>${task.topic+task.practice+task.report}</b></div></div>${task.reviewing?`<p class="small">已提交${task.category}类评审，4个月后公布结果。提交时分数快照：${task.snapshot.total}</p>`:''}<div class="slot-actions">
+      <button onclick="submitTask(${i},'A')" ${canSubmit?'':'disabled'}>🥇 冲A评</button>
+      <button onclick="submitTask(${i},'B')" ${canSubmit?'':'disabled'}>🥈 冲B评</button>
+      <button onclick="submitTask(${i},'C')" ${canSubmit?'':'disabled'}>🥉 冲C评</button>
+      <button class="danger" onclick="abandonTask(${i})" ${task.reviewing?'disabled':''}>🗑️ 放弃</button>
+    </div></div>`;
+  }).join('');
+}
+function updateContinuousButtons(){document.querySelectorAll('.continuous').forEach(b=>b.disabled=!!S.continuousDone||!!S.ended)}
+function escapeHtml(str){return String(str).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+function fmt(n){return Number.isInteger(n)?n:String(Number(n.toFixed(2))).replace(/\.0$/,'')}
+function catIcon(c){return c==='A'?'🏅':c==='B'?'🎖️':'✅'}
+
+function showModal(title, body, buttons=[{text:'知道了',cls:'primary',onClick:closeModal}], cls=''){
+  $('modalTitle').innerHTML=title; $('modalBody').innerHTML=body; $('modal').className='modal '+cls;
+  $('modalActions').innerHTML=''; buttons.forEach(btn=>{const b=document.createElement('button'); b.innerHTML=btn.text; b.className=btn.cls||'primary'; b.onclick=()=>btn.onClick&&btn.onClick(); $('modalActions').appendChild(b);});
+  $('modalMask').style.display='flex';
+}
+function closeModal(){ $('modalMask').style.display='none'; }
+function optionModal(title,text,options,cls=''){
+  showModal(title, `<p>${text}</p><div class="option-list">${options.map((o,i)=>`<div class="option"><div><b>${o.label}</b><span>${o.desc||''}</span></div><button class="${o.cls||'primary'}" id="op_${i}">选择</button></div>`).join('')}</div>`, [], cls);
+  options.forEach((o,i)=>setTimeout(()=>{$('op_'+i).onclick=o.onClick},0));
+}
+
+function change(vals, source='属性变化'){
+  const before={energy:S.energy,maxEnergy:S.maxEnergy,learning:S.learning,social:S.social,favor:S.favor,coins:S.coins};
+  Object.entries(vals).forEach(([k,v])=>{
+    if(k==='maxEnergy') S.maxEnergy += v;
+    else S[k] += v;
+  });
+  S.energy=clamp(S.energy, -999, S.maxEnergy);
+  const details=Object.entries(vals).map(([k,v])=>`${nameOf(k)}${v>=0?'+':''}${v}`).join('，');
+  checkSlotUnlock(); render(); checkFail(source, details); return details;
+}
+function nameOf(k){return {energy:'精力值',maxEnergy:'精力值上限',learning:'学习能力',social:'社交能力',favor:'辅导员好感度',coins:'金币'}[k]||k}
+function checkFail(source, details){
+  if(S.ended) return;
+  if(S.energy<0) return endGame('不堪重负结局',`精力值降为负数。${source}导致${details}。`);
+  if(S.favor<0) return endGame('纪律处分退学结局',`辅导员好感度降为负数。${source}导致${details}。`);
+  if(S.coins<0) return endGame('穷困潦倒结局',`金币降为负数。${source}导致${details}。`);
+}
+function checkSlotUnlock(initial=false){
+  [6,12,18].forEach(v=>{
+    if(S.learning>=v&&!S.unlocked[v]){
+      S.unlocked[v]=true; S.slots++; S.tasks.push(null);
+      if(!initial) showModal('🎉 学业工作站扩容',`学习能力首次达到 ${v}，新增 1 个任务槽。当前任务槽数量：${S.slots}。`,[{text:'太好了',cls:'ok',onClick:closeModal}]);
+      addLog('任务槽解锁','学习能力达到 '+v,`新增1个任务槽，当前任务槽数量：${S.slots}`);
+    }
+  });
+}
+function academicTotal(){return totals().academic}
+function societyTotal(){return totals().society}
+
+function openTask(i){
+  const name=genTaskName(); S.tasks[i]={id:Date.now()+Math.random(),name,topic:0,practice:0,report:0,reviewing:false,category:null,snapshot:null,submittedAt:null};
+  addLog('开启新任务','开启新任务',`生成任务「${name}」，选题分0，实践分0，报告分0`); render();
+}
+function genTaskName(){
+  const words=['人工智能','数据结构','校园服务','嵌入式','算法','数据库','创新创业','机器学习','Web前端','软件工程','智能硬件','云计算','网络安全','数字媒体','操作系统','编译原理','移动应用','社会实践','实验设计','课程综合'];
+  const len=rnd(5,8), used=[]; while(used.length<len){const w=pick(words); if(!used.includes(w)) used.push(w)} return used.join('·')+(Math.random()<.5?'项目':'课程');
+}
+function submitTask(i,cat){
+  const t=S.tasks[i]; if(!t||t.reviewing||t.topic<=0||t.practice<=0||t.report<=0) return;
+  t.reviewing=true; t.category=cat; t.submittedAt=S.month; t.snapshot={topic:t.topic,practice:t.practice,report:t.report,total:t.topic+t.practice+t.report};
+  addLog('提交评审',`冲${cat}评`,`${t.name}进入4个月评审周期；提交时分数快照：选题分${t.topic}，实践分${t.practice}，报告分${t.report}，任务总分${t.snapshot.total}`);
+  render();
+}
+function abandonTask(i){
+  const t=S.tasks[i]; if(!t||t.reviewing) return;
+  showModal('🗑️ 放弃任务',`确定要放弃「${t.name}」吗？`,[
+    {text:'取消',cls:'ghost',onClick:closeModal},{text:'确认放弃',cls:'danger',onClick:()=>{addLog('放弃任务','放弃',`清空任务槽${i+1}中的「${t.name}」`);S.tasks[i]=null;closeModal();render();}}
+  ]);
+}
+
+function consumeContinuous(actionName){
+  if(S.continuousDone){showModal('⏳ 本月已执行持续操作',`持续操作每月仅可执行 1 次。本月已经行动过了，请进入下一个月。`); return false;}
+  S.continuousDone=true; return true;
+}
+function brushCourse(){
+  if(!consumeContinuous('刷网课')) return;
+  S.buffs.tempTopicAdd += 1; S.onlineCount++;
+  let detail=change({energy:S.items.monitor?-1:-2},'刷网课');
+  let extra='获得临时buff-下次想选题分数+1';
+  if(S.onlineCount%5===0){extra+='；每累计刷网课5次，学习能力+1；'+change({learning:1},'刷网课累计奖励');}
+  addLog('刷网课','刷网课',`${detail}；${extra}`); render();
+}
+function partTime(){
+  if(!consumeContinuous('做兼职')) return;
+  const detail=change({energy:-4,coins:2},'做兼职'); addLog('做兼职','做兼职',detail); render();
+}
+function workOn(kind){
+  const labels={topic:['想选题','选题分','topic','想'],practice:['做作业','实践分','practice','做'],report:['写报告','报告分','report','写']}[kind];
+  const candidates=S.tasks.map((t,i)=>({t,i})).filter(x=>x.t&&!x.t.reviewing).filter(x=>kind==='topic'||(kind==='practice'?x.t.topic>0:x.t.practice>0));
+  if(!candidates.length){showModal('没有可选择的任务',`${labels[0]}无法执行：没有满足限制条件的任务。评审状态中的任务不能被选择。${kind==='practice'?'任务的选题分必须大于 0。':''}${kind==='report'?'任务的实践分必须大于 0。':''}`);return;}
+  optionModal(`选择任务：${labels[0]}`,`请选择一篇任务，并尝试更新该任务的${labels[1]}。`, candidates.map(x=>({label:x.t.name,desc:`当前：选题分${x.t.topic} / 实践分${x.t.practice} / 报告分${x.t.report}`,onClick:()=>{closeModal(); doWork(kind,x.i)}})));
+}
+function doWork(kind,i){
+  if(!consumeContinuous(kind)) return;
+  const task=S.tasks[i], map={topic:['想选题','选题分','topic','Topic',-2],practice:['做作业','实践分','practice','Practice',-3],report:['写报告','报告分','report','Report',S.items.keyboard?-3:-4]};
+  const [act,scoreName,field,K,cost]=map[kind];
+  const b=S.buffs;
+  const times=1+(b['perm'+K+'Times']||0)+(b['temp'+K+'Times']||0);
+  const tempAdd=b['temp'+K+'Add']||0, permAdd=b['perm'+K+'Add']||0;
+  const tempMul=b['temp'+K+'Mul']||1, permMul=b['perm'+K+'Mul']||1;
+  const old=task[field]; let best=old; const tries=[];
+  for(let n=0;n<times;n++){
+    let base=Math.round(S.learning*(0.5+Math.random()) + rnd(0,5));
+    let val=Math.round(base * permMul * (n===0?tempMul:1) + permAdd + (n===0?tempAdd:0));
+    tries.push(val); if(val>best) best=val;
+  }
+  task[field]=best;
+  b['temp'+K+'Times']=0; b['temp'+K+'Add']=0; b['temp'+K+'Mul']=1;
+  const detail=change({energy:cost},act);
+  addLog(act,`${act}：${task.name}`,`${detail}；本次共尝试${times}次，随机结果为 ${tries.join('、')}；${scoreName}${best>old?`由${old}更新为${best}`:`保持${old}不下降`}`);
+  render();
+}
+
+function openShop(){
+  const html=`<div class="shop-grid">${SHOP.map((it,idx)=>`<div class="shop-item"><h4>${it.icon} ${it.name}</h4><p>${it.desc}</p><p>价格：${it.price} 金币</p><p>购买限制：${it.limit}</p><button class="warn" onclick="buyShop(${idx})">购买</button></div>`).join('')}</div>`;
+  showModal('🛒 校园商店系统',html,[{text:'关闭商店',cls:'ghost',onClick:closeModal}]);
+}
+const SHOP=[
+  {name:'人体工学椅',icon:'🪑',desc:'永久buff-每月精力值+1',price:10,limit:'仅可购买 1 次',key:'chair',once:true,effect(){S.buffs.monthlyEnergy+=1;return '金币-10；获得永久buff-每月精力值+1'}},
+  {name:'租云服务器',icon:'☁️',desc:'临时buff-下次做作业多做1次',price:2,limit:'每月可无限购买',effect(){S.buffs.tempPracticeTimes+=1;return '金币-2；获得临时buff-下次做作业多做1次'}},
+  {name:'购买笔记本电脑',icon:'💻',desc:'永久buff-每次做作业多做1次',price:12,limit:'可无限购买',effect(){S.buffs.permPracticeTimes+=1;return '金币-12；获得永久buff-每次做作业多做1次'}},
+  {name:'机械键盘',icon:'⌨️',desc:'永久buff-每次写报告变为精力值-3',price:8,limit:'仅可购买 1 次',key:'keyboard',once:true,effect(){S.items.keyboard=true;return '金币-8；获得永久buff-每次写报告变为精力值-3'}},
+  {name:'护眼显示器',icon:'🖥️',desc:'永久buff-刷网课变为精力值-1',price:8,limit:'仅可购买 1 次',key:'monitor',once:true,effect(){S.items.monitor=true;return '金币-8；获得永久buff-刷网课变为精力值-1'}},
+  {name:'冰美式',icon:'🥤',desc:'精力值+2',price:1,limit:'每月可购买 1 次',key:'coffee',monthly:true,effect(){change({energy:2},'购买冰美式');return '金币-1；精力值+2'}},
+  {name:'作业润色服务',icon:'🪄',desc:'临时buff-下次写报告分数+5',price:3,limit:'每月可购买 1 次',key:'polish',monthly:true,effect(){S.buffs.tempReportAdd+=5;return '金币-3；获得临时buff-下次写报告分数+5'}},
+  {name:'Claude订阅',icon:'🤖',desc:'临时buff-下次做作业分数+4',price:4,limit:'每月可购买 1 次',key:'claude',monthly:true,effect(){S.buffs.tempPracticeAdd+=4;return '金币-4；获得临时buff-下次做作业分数+4'}},
+  {name:'GPT订阅',icon:'🧠',desc:'临时buff-下次写报告分数+4',price:3,limit:'每月可购买 1 次',key:'gpt',monthly:true,effect(){S.buffs.tempReportAdd+=4;return '金币-3；获得临时buff-下次写报告分数+4'}},
+  {name:'Gemini订阅',icon:'💎',desc:'临时buff-下次想选题分数+4',price:2,limit:'每月可购买 1 次',key:'gemini',monthly:true,effect(){S.buffs.tempTopicAdd+=4;return '金币-2；获得临时buff-下次想选题分数+4'}}
+];
+function buyShop(idx){
+  const it=SHOP[idx]; if(it.once&&S.boughtOnce[it.key]){showModal('无法购买',`${it.name}仅可购买 1 次。`);return;}
+  if(it.monthly&&S.monthBuy[it.key]){showModal('无法购买',`${it.name}每月可购买 1 次。`);return;}
+  const coinDetail=change({coins:-it.price},'商店购买'); if(S.ended) return;
+  const res=it.effect(); if(it.once) S.boughtOnce[it.key]=true; if(it.monthly) S.monthBuy[it.key]=true;
+  addLog('商店购买',it.name,res); render(); openShop();
+}
+
+function promo(i,type){
+  const t=S.completed[i]; if(!t||t.promos[type]) return;
+  const map={
+    zhihu:['发知乎分享',{energy:-3},()=>{t.growthMultiplier*=1.25; t.promos.zhihu=true; return '精力-3；该任务综测增长速度 ×1.25'}],
+    github:['GitHub开源',{energy:-6},()=>{t.growthMultiplier*=1.5; t.promos.github=true; return '精力-6；该任务综测增长速度 ×1.5'}],
+    moments:['朋友圈宣传',{energy:-3},()=>{t.growthMultiplier*=1.25; t.promos.moments=true; return '精力-3；该任务综测增长速度 ×1.25'}],
+    official:['学校官微报道',{coins:-10},()=>{t.societyScore+=100; t.promos.official=true; return '金钱-10；该任务综测分直接 +100'}]
+  };
+  if(type==='official'&&t.category!=='A') return;
+  const [label,delta,fn]=map[type]; change(delta,label); const res=fn(); addLog('宣传操作',`${t.name}：${label}`,res); render();
+}
+
+function conference(i){
+  const t=S.completed[i]; if(!t||t.attended) return;
+  optionModal('🎤 竞赛参会系统',`任务「${t.name}」获奖，需要参会答辩。请选择付费方式。`,[
+    {label:'自己出钱：金钱 -4',desc:'自己承担参会成本，并继续触发随机参会事件。',onClick:()=>{closeModal();change({coins:-4},'参会答辩');addLog('参会答辩','自己出钱','金钱-4');conferenceEvent(t);}},
+    {label:'学院报销：辅导员好感度 -2',desc:'申请学院报销，并继续触发随机参会事件。',onClick:()=>{closeModal();change({favor:-2},'参会答辩');addLog('参会答辩','学院报销','辅导员好感度-2');conferenceEvent(t);}},
+    {label:'请同学代为参加：金钱 -1',desc:'省事，但没有额外参会事件。',onClick:()=>{closeModal();change({coins:-1},'参会答辩');t.attended=true;addLog('参会答辩','请同学代为参加','金钱-1');render();}}
+  ]);
+}
+function conferenceEvent(task){
+  const opts=conferenceOptions(); const chosen=[]; while(chosen.length<Math.min(3,opts.length)){const o=pick(opts); if(!chosen.includes(o)) chosen.push(o)}
+  optionModal('🎲 随机参会事件',`请选择 3 个随机选项中的一项。`, chosen.map(o=>({label:o.name,desc:o.effectText,onClick:()=>{closeModal(); task.attended=true; const res=o.apply(); addLog('参会随机事件',o.name,res); render();}})));
+}
+function conferenceOptions(){
+  const addBuff=(k,v)=>{S.buffs[k]+=v};
+  let arr=[
+    {name:'顺便旅游',effectText:'精力值 +6',apply(){S.travelCount++; return change({energy:6},'顺便旅游')}},
+    {name:'茶歇+晚宴',effectText:'精力值 +1；社交能力 +1',apply(){S.teaCount++; return change({energy:1,social:1},'茶歇+晚宴')}},
+    {name:'同行交流',effectText:'临时buff-下次做作业多做3次',apply(){S.buffs.tempPracticeTimes+=3;return '获得临时buff-下次做作业多做3次'}},
+    {name:'广泛交流',effectText:'临时buff-下次想选题多想3次',apply(){S.buffs.tempTopicTimes+=3;return '获得临时buff-下次想选题多想3次'}},
+    {name:'找大佬交流',effectText:'临时buff-下次想选题分数乘以1.25',apply(){S.buffs.tempTopicMul*=1.25;return '获得临时buff-下次想选题分数乘以1.25'}},
+    {name:'找企业交流',effectText:'临时buff-下次做作业分数乘以1.25',apply(){S.buffs.tempPracticeMul*=1.25;return '获得临时buff-下次做作业分数乘以1.25'}},
+    {name:'找同学合作',effectText:'临时buff-下次做作业分数+5',apply(){S.buffs.tempPracticeAdd+=5;return '获得临时buff-下次做作业分数+5'}}
+  ];
+  if(S.social>=6){
+    arr.push({name:'找大佬合作',effectText:'临时buff-下次写报告分数+8；社交能力 +1',apply(){S.metBig=true;S.buffs.tempReportAdd+=8;return change({social:1},'找大佬合作')+'；获得临时buff-下次写报告分数+8'}});
+    if(!S.hasLover) arr.push({name:'和好看的异性参赛者交流',effectText:'精力值 +5；社交能力 +1',apply(){S.metPretty=true;return change({energy:5,social:1},'和好看的异性参赛者交流')}});
+    if(!S.hasLover) arr.push({name:'和厉害的异性参赛者交流',effectText:'精力值 +1；社交能力 +1；临时buff-下次想选题多想2次',apply(){S.metSmart=true;S.buffs.tempTopicTimes+=2;return change({energy:1,social:1},'和厉害的异性参赛者交流')+'；获得临时buff-下次想选题多想2次'}});
+  }
+  if(S.metBig&&!S.hasRecommendation) arr.push({name:'和上次那位大佬深入合作',effectText:'临时buff-下次写报告分数+10',apply(){S.deepBigCount++; S.buffs.tempReportAdd+=10; const res='获得临时buff-下次写报告分数+10'; if(S.learning>=12&&S.deepBigCount>=2&&!S.hasRecommendation){setTimeout(()=>askRecommendation(),100)} return res;}});
+  if(S.metPretty&&!S.hasLover) arr.push({name:'和上次那位好看的异性参赛者交流',effectText:'精力值 +8；精力值上限 +3',apply(){S.prettyAgainCount++; const res=change({energy:8,maxEnergy:3},'和上次那位好看的异性参赛者交流'); if(S.social>=12&&S.prettyAgainCount>=2&&!S.hasLover){setTimeout(()=>askLover('pretty'),100)} return res;}});
+  if(S.metSmart&&!S.hasLover) arr.push({name:'和上次那位厉害的异性参赛者交流',effectText:'精力值 +1；学习能力 +1',apply(){S.smartAgainCount++; const res=change({energy:1,learning:1},'和上次那位厉害的异性参赛者交流'); if(S.social>=12&&S.smartAgainCount>=2&&!S.hasLover){setTimeout(()=>askLover('smart'),100)} return res;}});
+  return arr;
+}
+function askLover(type){
+  const pretty=type==='pretty';
+  showModal('💞 与异性参赛者成为恋人',`满足条件：社交能力达到 12，且第 2 次触发「和上次那位${pretty?'好看的':'厉害的'}异性参赛者交流」。是否选择成为恋人？`,[
+    {text:'暂时不了',cls:'ghost',onClick:closeModal},
+    {text:'成为恋人',cls:'ok',onClick:()=>{S.hasLover=true; let res=''; if(pretty){S.maxEnergy+=4;S.energy=S.maxEnergy;S.buffs.monthlyEnergy+=3;res='精力值回满；每月精力值 +3；精力值上限 +4';}else{S.buffs.permTopicTimes+=1;S.buffs.permPracticeTimes+=1;S.buffs.permReportTimes+=1;res=change({energy:1,learning:1},'成为恋人')+'；永久buff-每次想选题多想一次；永久buff-做作业多做一次；永久buff-写报告多写一次';} addLog('与异性参赛者成为恋人','成为恋人',res);closeModal();render();}}
+  ]);
+}
+function askRecommendation(){
+  showModal('📨 获得大牛推荐信',`满足条件：学习能力达到 12，且第 2 次触发「和上次那位大佬深入合作」。`,[
+    {text:'先不要',cls:'ghost',onClick:closeModal},
+    {text:'获得大牛推荐信',cls:'ok',onClick:()=>{S.hasRecommendation=true;S.buffs.permReportAdd+=10;addLog('获得大牛推荐信','获得大牛推荐信','永久buff-每次写报告分数+10；记录玩家已经持有大牛导师推荐信');closeModal();render();}}
+  ]);
+}
+
+function nextMonth(){
+  if(S.ended) return;
+  S.month++;
+  if(S.month>49){return endGame('延毕结局','超过 4 年学制，仍未达成当前毕业目标。');}
+  S.continuousDone=false; S.monthBuy={};
+  let results=[];
+  results.push(change({coins:S.isBaoYan?3:1},'发放生活费'));
+  results.push(change({coins:-1},'每月日常开销'));
+  results.push(change({energy:1+S.buffs.monthlyEnergy},'休息恢复'));
+  decayTasks(results); growSociety(results);
+  addLog('进入下一个月','进入下一个月',results.join('；'));
+  if(S.month===49){
+    if(S.target==='本科毕业'&&academicTotal()>=1){return endGame(academicTotal()>=4?'优秀毕业生结局':'顺利毕业结局', academicTotal()>=4?'本科毕业时，学业分达到 4。':'达成本科毕业要求：学业分 >= 1。');}
+    return endGame('延毕结局','超过 4 年学制，仍未达成当前毕业目标。');
+  }
+  render();
+  const queue=[];
+  const mi=(S.month-1)%12+1, year=Math.floor((S.month-1)/12)+1;
+  if(year>=2&&mi===1) queue.push(done=>scholarshipEvent(done));
+  if(mi===5) queue.push(done=>holidayEvent('寒假',done));
+  else if(mi===11) queue.push(done=>holidayEvent('暑假',done));
+  else if(mi===2) queue.push(done=>teacherDay(done));
+  else if(S.month>=2&&S.month%2===0) queue.push(done=>randomEvent(done));
+  S.tasks.forEach((t,i)=>{if(t&&t.reviewing&&S.month-t.submittedAt>=4) queue.push(done=>reviewResult(i,done));});
+  if(!S.isBaoYan && ((S.month===24&&academicTotal()>=2)||(S.month===36&&academicTotal()>=3))) queue.push(done=>baoYanOffer(done));
+  processQueue(queue,()=>{render(); checkSuccess();});
+}
+function processQueue(queue,after){ if(S.ended) return; const fn=queue.shift(); if(!fn){after&&after();return;} fn(()=>processQueue(queue,after)); }
+function decayTasks(results){
+  let changed=[]; S.tasks.forEach(t=>{if(!t) return; const o1=t.topic,o2=t.practice; if(t.topic>1)t.topic--; if(t.practice>1)t.practice--; if(o1!==t.topic||o2!==t.practice) changed.push(`${t.name}：选题分${o1}->${t.topic}，实践分${o2}->${t.practice}`);});
+  if(changed.length) results.push('进行中任务分数自然衰减：'+changed.join('；'));
+}
+function growSociety(results){
+  const grows=[]; S.completed.forEach(t=>{t.age=(t.age||0)+1; const interval=t.category==='A'?1:t.category==='B'?3:6; if(t.age%interval===0){let g=Math.round((t.taskScore/10)*t.growthMultiplier); t.societyScore+=g; grows.push(`${t.name}综测分+${g}`);}});
+  if(grows.length) results.push('已通过任务增长综测分：'+grows.join('，'));
+}
+
+function scholarshipEvent(done){
+  const year=Math.floor((S.month-1)/12)+1; let need=0,reward=0; if(year===2){need=1;reward=5}else if(year===3){need=3;reward=5}else if(year===4){need=6;reward=10}else {done();return;}
+  const ok=academicTotal()>=need; if(ok) change({coins:reward},'奖学金事件');
+  addLog('奖学金事件',`第 ${year} 学年奖学金评定`, ok?`恭喜获得奖学金；评定条件：学业分达到${need}；实际获得金币+${reward}`:`遗憾落选；评定条件：学业分达到${need}；实际获得金币变化：金币+0`);
+  showModal('🎓 奖学金事件',`${ok?'恭喜获得奖学金！':'遗憾落选。'}<br>本年度奖学金的评定条件：学业分达到 ${need}。<br>实际获得的金币变化：${ok?'金币+'+reward:'金币+0'}。`,[{text:'继续',cls:'primary',onClick:()=>{closeModal();done();}}]);
+}
+function holidayEvent(type,done){
+  const winter=type==='寒假'; const delta=winter?{coins:1,energy:2}:{energy:3}; const detail=change(delta,type+'事件');
+  addLog(type+'事件',type,winter?'获得压岁钱 +1；精力值回复 2':'精力值回复 3');
+  showModal(`🏖️ ${type}事件`,`${type}无其他随机事件。<br>${winter?'寒假效果：获得压岁钱 +1；精力值回复 2。':'暑假效果：精力值回复 3。'}`,[{text:'继续',cls:'primary',onClick:()=>{closeModal();done();}}]);
+}
+function teacherDay(done){
+  optionModal('🎁 教师节事件','教师节到了，你准备给老师送什么礼物？',[
+    {label:'什么也不送',desc:'辅导员对你略有不满（辅导员好感度-1）。',onClick:()=>{closeModal();const r=change({favor:-1},'教师节事件');addLog('教师节事件','什么也不送','辅导员对你略有不满（辅导员好感度-1）。');done();}},
+    {label:'赠送贺卡（1金）',desc:'辅导员开心收下贺卡（辅导员好感度+1）。同时金币 -1。',onClick:()=>{closeModal();change({favor:1,coins:-1},'教师节事件');addLog('教师节事件','赠送贺卡（1金）','辅导员开心收下贺卡（辅导员好感度+1）。同时金币 -1。');done();}},
+    {label:'赠送文创礼盒（3金）',desc:'辅导员开心收下礼盒，并点了点头（辅导员好感度+2）。同时金币 -3。',onClick:()=>{closeModal();change({favor:2,coins:-3},'教师节事件');addLog('教师节事件','赠送文创礼盒（3金）','辅导员开心收下礼盒，并点了点头（辅导员好感度+2）。同时金币 -3。');done();}}
+  ]);
+}
+function randomEvent(done){
+  let pool=S.randomPool.filter(id=>id!==11||S.social>=6); if(!pool.length){S.randomPool=[1,2,3,4,5,6,7,8,9,10,11,12,13]; pool=S.randomPool.filter(id=>id!==11||S.social>=6)}
+  const id=pick(pool); S.randomPool=S.randomPool.filter(x=>x!==id);
+  RANDOM_EVENTS[id](done);
+}
+function resultThen(done,event,choice,resultText,delta={},buffFn=null){
+  let detail=''; if(Object.keys(delta).length) detail=change(delta,event);
+  if(buffFn) {const b=buffFn(); detail=detail?detail+'；'+b:b;}
+  addLog(event,choice,resultText+(detail?`（${detail}）`:''));
+  showModal('📌 随机事件结果',`${resultText}${detail?`<br><b>${detail}</b>`:''}`,[{text:'继续',cls:'primary',onClick:()=>{closeModal();done();}}]);
+}
+const RANDOM_EVENTS={
+  1(done){optionModal('随机事件1','班委让你帮忙组织班级活动。',[
+    {label:'直接拒绝',desc:'班委对你颇有微词，社交能力-1。',onClick:()=>{closeModal();resultThen(done,'随机事件1','直接拒绝','班委对你颇有微词，社交能力-1。',{social:-1})}},
+    {label:'亲力亲为',desc:'概率触发不同结果。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件1','亲力亲为','活动顺利举办，精力值-3。',{energy:-3}):resultThen(done,'随机事件1','亲力亲为','活动大受好评，精力值-3，社交能力+1。',{energy:-3,social:1})}},
+    {label:'找同学帮忙',desc:'社交能力达到6时成功分忧。',onClick:()=>{closeModal();S.social<6?resultThen(done,'随机事件1','找同学帮忙','同学觉得你甩锅，社交能力-1。',{social:-1}):resultThen(done,'随机事件1','找同学帮忙','同学配合默契，成功为你分忧。')}}]);},
+  2(done){optionModal('随机事件2','老师让你帮忙批改作业。',[
+    {label:'以没时间为由拒绝',desc:'老师对你印象变差，辅导员好感度-1。',onClick:()=>{closeModal();resultThen(done,'随机事件2','以没时间为由拒绝','老师对你印象变差，辅导员好感度-1。',{favor:-1})}},
+    {label:'认真批改',desc:'概率触发不同结果。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件2','认真批改','耗时费力，精力值-2。',{energy:-2}):resultThen(done,'随机事件2','认真批改','批改中得到启发，精力值-2，临时buff-下次想选题分数+4。',{energy:-2},()=>{S.buffs.tempTopicAdd+=4;return '获得临时buff-下次想选题分数+4'})}},
+    {label:'找学弟学妹代劳',desc:'社交能力达到6时成功分忧。',onClick:()=>{closeModal();S.social<6?resultThen(done,'随机事件2','找学弟学妹代劳','学弟学妹对你颇有微词，社交能力-1。',{social:-1}):resultThen(done,'随机事件2','找学弟学妹代劳','学弟学妹成功为你分忧。')}}]);},
+  3(done){optionModal('随机事件3','突然感冒发烧了。',[
+    {label:'硬撑上课',desc:'概率触发不同结果。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件3','硬撑上课','身体透支了，精力值-8。',{energy:-8}):resultThen(done,'随机事件3','硬撑上课','撑过去了，年轻人身体好。')}},
+    {label:'自己买感冒药',desc:'喝药后好转，金钱-2。',onClick:()=>{closeModal();resultThen(done,'随机事件3','自己买感冒药','喝药后好转，金钱-2。',{coins:-2})}},
+    {label:'去校医院看病',desc:'医生妙手回春，你比生病前还精神，精力值+2，金钱-4。',onClick:()=>{closeModal();resultThen(done,'随机事件3','去校医院看病','医生妙手回春，你比生病前还精神，精力值+2，金钱-4。',{energy:2,coins:-4})}}]);},
+  4(done){optionModal('随机事件4','老师安排你参与课题项目。',[
+    {label:'横向项目',desc:'顺利结项，精力值-7，辅导员好感度+1，金钱+5。',onClick:()=>{closeModal();resultThen(done,'随机事件4','横向项目','顺利结项，精力值-7，辅导员好感度+1，金钱+5。',{energy:-7,favor:1,coins:5})}},
+    {label:'纵向项目',desc:'顺利结项，精力值-5，辅导员好感度+1，学习能力+1。',onClick:()=>{closeModal();resultThen(done,'随机事件4','纵向项目','顺利结项，精力值-5，辅导员好感度+1，学习能力+1。',{energy:-5,favor:1,learning:1})}},
+    {label:'拒绝项目',desc:'根据学习能力判断。',onClick:()=>{closeModal(); if(S.learning<6)resultThen(done,'随机事件4','拒绝项目','老师对你比较不满，辅导员好感度-2。',{favor:-2}); else if(S.learning<12)resultThen(done,'随机事件4','拒绝项目','老师对你略为不满，辅导员好感度-1。',{favor:-1}); else resultThen(done,'随机事件4','拒绝项目','老师让你以学业为重。');}},
+    {label:'让同学分担一部分',desc:'根据社交能力判断。',onClick:()=>{closeModal(); if(S.social<6)resultThen(done,'随机事件4','让同学分担一部分','同学对你颇有微词，精力值-2，社交能力-1。',{energy:-2,social:-1}); else if(S.social<12)resultThen(done,'随机事件4','让同学分担一部分','同学成功为你分忧，精力值-2。',{energy:-2}); else resultThen(done,'随机事件4','让同学分担一部分','同学主动全包了。');}}]);},
+  5(done){optionModal('随机事件5','辅导员找你谈话。',[
+    {label:'认真汇报学业进展',desc:'概率触发不同结果。',onClick:()=>{closeModal(); Math.random()<.5?resultThen(done,'随机事件5','认真汇报学业进展','辅导员发现你在摸鱼，辅导员好感度-1。',{favor:-1}):resultThen(done,'随机事件5','认真汇报学业进展','辅导员指出你关键问题，临时buff-下次想选题分数+5。',{},()=>{S.buffs.tempTopicAdd+=5;return '获得临时buff-下次想选题分数+5'})}},
+    {label:'请教学习方法',desc:'辅导员好感度达到6时学习能力+1。',onClick:()=>{closeModal();S.favor<6?resultThen(done,'随机事件5','请教学习方法','辅导员觉得你不上进，辅导员好感度-1。',{favor:-1}):resultThen(done,'随机事件5','请教学习方法','辅导员传授你学习秘诀，学习能力+1。',{learning:1})}},
+    {label:'告诉辅导员想要去实习',desc:'辅导员好感度达到6时触发收益。',onClick:()=>{closeModal();S.favor>=6?resultThen(done,'随机事件5','告诉辅导员想要去实习','辅导员同意了但要兼顾学业，精力值-6，临时buff-下次做作业分数+5，金钱+5。',{energy:-6,coins:5},()=>{S.buffs.tempPracticeAdd+=5;return '获得临时buff-下次做作业分数+5'}):resultThen(done,'随机事件5','告诉辅导员想要去实习','辅导员果然拒绝了，辅导员好感度-1。',{favor:-1})}}]);},
+  6(done){optionModal('随机事件6','班级召开主题班会。',[
+    {label:'分享学习经验',desc:'学习能力达到6时获得好评。',onClick:()=>{closeModal();S.learning<6?resultThen(done,'随机事件6','分享学习经验','辅导员发现你不懂装懂，辅导员好感度-1。',{favor:-1}):resultThen(done,'随机事件6','分享学习经验','辅导员夸赞了你的见解，辅导员好感度+1。',{favor:1})}},
+    {label:'策划班会全流程',desc:'概率触发不同结果。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件6','策划班会全流程','虽然辛苦但班会圆满成功，精力值-3，辅导员好感度+2。',{energy:-3,favor:2}):resultThen(done,'随机事件6','策划班会全流程','虽然辛苦但辅导员没来参会，精力值-3。',{energy:-3})}},
+    {label:'偷偷水过去',desc:'概率触发不同结果。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件6','偷偷水过去','辅导员对你略有不满，辅导员好感度-1。',{favor:-1}):resultThen(done,'随机事件6','偷偷水过去','辅导员恰好没来。')}}]);},
+  7(done){optionModal('随机事件7','班级组织团建活动。',[
+    {label:'打羽毛球',desc:'身体得到舒展，精力值+2。',onClick:()=>{closeModal();resultThen(done,'随机事件7','打羽毛球','身体得到舒展，精力值+2。',{energy:2})}},
+    {label:'玩桌游',desc:'概率输钱或赢钱。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件7','玩桌游','输了，金钱-5。',{coins:-5}):resultThen(done,'随机事件7','玩桌游','赢了，金钱+5。',{coins:5})}},
+    {label:'KTV唱歌',desc:'一展歌喉，社交能力+1。',onClick:()=>{closeModal();resultThen(done,'随机事件7','KTV唱歌','一展歌喉，社交能力+1。',{social:1})}},
+    {label:'聚餐',desc:'概率 AA 或班长请客。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件7','聚餐','AA制吃饱了，金钱-3，精力值+5。',{coins:-3,energy:5}):resultThen(done,'随机事件7','聚餐','班长请客，精力值+5。',{energy:5})}}]);},
+  8(done){optionModal('随机事件8','学院科研经费充足，你提出建议。',[
+    {label:'采购高性能实验设备',desc:'概率获得设备使用权。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件8','采购高性能实验设备','学院并不想买。'):resultThen(done,'随机事件8','采购高性能实验设备','你分到了设备使用权，永久buff-每次做作业多做一次。',{},()=>{S.buffs.permPracticeTimes+=1;return '获得永久buff-每次做作业多做一次'})}},
+    {label:'多发活动补贴',desc:'根据辅导员好感度获得金币。',onClick:()=>{closeModal(); if(S.favor<6)resultThen(done,'随机事件8','多发活动补贴','只发了一点点，金钱+2。',{coins:2}); else if(S.favor<12)resultThen(done,'随机事件8','多发活动补贴','发了很多，金钱+4。',{coins:4}); else resultThen(done,'随机事件8','多发活动补贴','全拨给你了，金钱+8。',{coins:8});}},
+    {label:'改造自习室工位',desc:'永久buff-每次想选题分数+1，永久buff-每次写报告分数+1。',onClick:()=>{closeModal();resultThen(done,'随机事件8','改造自习室工位','环境非常舒适，永久buff-每次想选题分数+1，永久buff-每次写报告分数+1。',{},()=>{S.buffs.permTopicAdd+=1;S.buffs.permReportAdd+=1;return '获得永久buff-每次想选题分数+1；获得永久buff-每次写报告分数+1'})}}]);},
+  9(done){optionModal('随机事件9','你打算学点新技能，你会选择。',[
+    {label:'基础知识',desc:'学习能力不足4时学习能力+1。',onClick:()=>{closeModal();S.learning<4?resultThen(done,'随机事件9','基础知识','打好了基础，学习能力+1。',{learning:1}):resultThen(done,'随机事件9','基础知识','对你没有什么帮助。')}},
+    {label:'编程技能',desc:'永久buff-每次做作业分数+1。',onClick:()=>{closeModal();resultThen(done,'随机事件9','编程技能','永久buff-每次做作业分数+1。',{},()=>{S.buffs.permPracticeAdd+=1;return '获得永久buff-每次做作业分数+1'})}},
+    {label:'前沿技术',desc:'永久buff-每次想选题分数+1。',onClick:()=>{closeModal();resultThen(done,'随机事件9','前沿技术','永久buff-每次想选题分数+1。',{},()=>{S.buffs.permTopicAdd+=1;return '获得永久buff-每次想选题分数+1'})}},
+    {label:'写作技巧',desc:'永久buff-每次写报告分数+1。',onClick:()=>{closeModal();resultThen(done,'随机事件9','写作技巧','永久buff-每次写报告分数+1。',{},()=>{S.buffs.permReportAdd+=1;return '获得永久buff-每次写报告分数+1'})}}]);},
+  10(done){optionModal('随机事件10','同学找你组队参加竞赛，你会选择。',[
+    {label:'交流想法',desc:'概率 idea 被偷或共同进步。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件10','交流想法','被同学偷走idea，临时buff-下次想选题分数乘以0.5。',{},()=>{S.buffs.tempTopicMul*=0.5;return '获得临时buff-下次想选题分数乘以0.5'}):resultThen(done,'随机事件10','交流想法','共同进步，临时buff-下次想选题分数+5。',{},()=>{S.buffs.tempTopicAdd+=5;return '获得临时buff-下次想选题分数+5'})}},
+    {label:'约定互挂署名',desc:'概率获得成果翻倍 buff。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件10','约定互挂署名','你们一起获奖，成果翻倍，临时buff-下一篇获奖的任务综测分乘以2。',{},()=>{S.buffs.tempNextAwardSocietyMul*=2;return '获得临时buff-下一篇获奖的任务综测分乘以2'}):resultThen(done,'随机事件10','约定互挂署名','队友太菜了，一直没获奖。')}},
+    {label:'婉拒合作',desc:'无事发生。',onClick:()=>{closeModal();resultThen(done,'随机事件10','婉拒合作','无事发生。')}},
+    {label:'开展全面合作',desc:'根据社交能力判断。',onClick:()=>{closeModal(); if(S.social<6)resultThen(done,'随机事件10','开展全面合作','合作失败。'); else if(S.social<12)resultThen(done,'随机事件10','开展全面合作','成功合作，临时buff-下次想选题次数+1。',{},()=>{S.buffs.tempTopicTimes+=1;return '获得临时buff-下次想选题次数+1'}); else resultThen(done,'随机事件10','开展全面合作','深入合作，临时buff-下次想选题次数+1，临时buff-下次写报告次数+1。',{},()=>{S.buffs.tempTopicTimes+=1;S.buffs.tempReportTimes+=1;return '获得临时buff-下次想选题次数+1；获得临时buff-下次写报告次数+1'});}}]);},
+  11(done){optionModal('随机事件11','学长学姐找你合作项目，你会选择。',[
+    {label:'观望一下',desc:'学长学姐先找了其他同学合作。',onClick:()=>{closeModal();resultThen(done,'随机事件11','观望一下','学长学姐先找了其他同学合作。')}},
+    {label:'浅浅合作',desc:'临时buff-下次想选题分数+10。',onClick:()=>{closeModal();resultThen(done,'随机事件11','浅浅合作','学长学姐给了你一个成熟选题，临时buff-下次想选题分数+10。',{},()=>{S.buffs.tempTopicAdd+=10;return '获得临时buff-下次想选题分数+10'})}},
+    {label:'深入合作',desc:'学习能力+1。',onClick:()=>{closeModal();resultThen(done,'随机事件11','深入合作','遇到靠谱的学长学姐，学习能力+1。',{learning:1})}},
+    {label:'抱大腿跟进',desc:'学习能力+1，永久buff-每次写报告分数+3。',onClick:()=>{closeModal();resultThen(done,'随机事件11','抱大腿跟进','你收获了指导学长，学习能力+1，永久buff-每次写报告分数+3。',{learning:1},()=>{S.buffs.permReportAdd+=3;return '获得永久buff-每次写报告分数+3'})}}]);},
+  12(done){optionModal('随机事件12','老师想要抢你竞赛项目的署名。',[
+    {label:'向老师诉苦',desc:'老师心软了。',onClick:()=>{closeModal();resultThen(done,'随机事件12','向老师诉苦','老师心软了。')}},
+    {label:'劝说老师抢学弟学妹的项目',desc:'学弟学妹对你略有不满，社交能力-1。',onClick:()=>{closeModal();resultThen(done,'随机事件12','劝说老师抢学弟学妹的项目','学弟学妹对你略有不满，社交能力-1。',{social:-1})}},
+    {label:'据理力争',desc:'老师觉得你说得有道理。',onClick:()=>{closeModal();resultThen(done,'随机事件12','据理力争','老师觉得你说得有道理。')}},
+    {label:'强硬拒绝',desc:'老师对你略有不满，辅导员好感度-1。',onClick:()=>{closeModal();resultThen(done,'随机事件12','强硬拒绝','老师对你略有不满，辅导员好感度-1。',{favor:-1})}}]);},
+  13(done){optionModal('随机事件13','实验室电脑突然坏了。',[
+    {label:'催老师快修',desc:'老师每次坏了就帮你重启，永久buff-每次做作业分数-2。',onClick:()=>{closeModal();resultThen(done,'随机事件13','催老师快修','老师每次坏了就帮你重启，永久buff-每次做作业分数-2。',{},()=>{S.buffs.permPracticeAdd-=2;return '获得永久buff-每次做作业分数-2'})}},
+    {label:'举报同学用电脑挖矿',desc:'同学负责修好了，社交能力-2。',onClick:()=>{closeModal();resultThen(done,'随机事件13','举报同学用电脑挖矿','同学负责修好了，社交能力-2。',{social:-2})}},
+    {label:'自己尝试重装系统',desc:'概率修好或忘记备份。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件13','自己尝试重装系统','费劲周折修好了，精力值-3。',{energy:-3}):resultThen(done,'随机事件13','自己尝试重装系统','电脑数据忘了备份，临时buff-下次作业分数乘以0，社交能力-1，精力值-3。',{social:-1,energy:-3},()=>{S.buffs.tempPracticeMul*=0;return '获得临时buff-下次作业分数乘以0'})}},
+    {label:'找校外维修',desc:'概率遇到高手或无良商家。',onClick:()=>{closeModal();Math.random()<.5?resultThen(done,'随机事件13','找校外维修','遇到高手修好了，金币-2。',{coins:-2}):resultThen(done,'随机事件13','找校外维修','遇到无良商家修了很久，金币-4，精力值-2。',{coins:-4,energy:-2})}}]);}
+};
+
+const REVIEWERS=[['普通任课老师',.4],['心软助教',.1],['业界大牛',.1],['恶意挂科佬',.1],['AI批改助手',.2],['问题狂魔评审',.1]];
+function rollReviewer(){let r=Math.random(),sum=0; for(const [n,p] of REVIEWERS){sum+=p;if(r<=sum)return n} return '普通任课老师'}
+const POS=['选题新颖','实践扎实','报告清晰','工作量充足','表达规范'];
+const MID=['整体尚可','细节还需打磨','格式基本合格','创新性一般','实践深度一般'];
+const NEG=['缺乏创新','格式不规范','实践深度不足','论证不充分','完成度偏低'];
+function gradeReviewer(type,cat,score){
+  const th={
+    C:{'心软助教':[10,20],'普通任课老师':[15,30],'业界大牛':[15,30],'AI批改助手':[15,40],'恶意挂科佬':[25,40],'问题狂魔评审':[25,40]},
+    B:{'心软助教':[20,40],'普通任课老师':[30,50],'业界大牛':[30,50],'AI批改助手':[20,60],'恶意挂科佬':[40,60],'问题狂魔评审':[40,60]},
+    A:{'心软助教':[40,60],'普通任课老师':[50,70],'业界大牛':[50,70],'AI批改助手':[40,80],'恶意挂科佬':[80,90],'问题狂魔评审':[80,90]}
+  }[cat][type];
+  if(score<th[0]) return ['不及格',-1,type==='问题狂魔评审'?'我有40个问题':pick(NEG)];
+  if(score<=th[1]) return ['及格',0,type==='问题狂魔评审'?'我有40个问题':pick(MID.concat(NEG,POS))];
+  return ['优秀',1,type==='问题狂魔评审'?'我有40个问题':pick(POS)];
+}
+function reviewResult(i,done){
+  const t=S.tasks[i]; if(!t||!t.reviewing){done();return;}
+  const reviewers=[], improvements=[]; let total=0;
+  for(let k=0;k<3;k++){
+    const type=rollReviewer(); const [level,val,opinion]=gradeReviewer(type,t.category,t.snapshot.total); total+=val;
+    let improve='无';
+    if(type==='普通任课老师'||type==='业界大牛'){
+      const field=pick(['topic','practice','report']); const add=type==='普通任课老师'?3:6; t[field]+=add; improve=`${scoreFieldName(field)}+${add}`; improvements.push(improve);
+    }
+    reviewers.push({type,level,val,opinion,improve});
+  }
+  let award='', pass=false;
+  if(total<0){award='任务未通过'; pass=false; S.neverFailedReview=false; t.reviewing=false;}
+  else {pass=true; if(total<2) award='三等奖 / 合格通过'; else if(total===2) award='二等奖 / 良好通过'; else award='一等奖 / 优秀通过';}
+  let body=`<p>评审分数按提交时的任务分数计算，不考虑期间的时间衰减。提交时任务总分：<b>${t.snapshot.total}</b>。</p><div class="option-list">${reviewers.map(r=>`<div class="option"><div><b>${r.type}</b>评审意见：${r.opinion}<br>单项评分：${r.level}（${r.val>=0?'+':''}${r.val}）<br>改进影响：${r.improve}</div></div>`).join('')}</div><p><b>最终总结果：</b>${award}；三位评审人分值相加：${total}。</p>`;
+  addLog('评审结果',`${t.name}：${t.category}类评审`,`${reviewers.map(r=>`${r.type}${r.level}${r.val>=0?'+':''}${r.val}，意见：${r.opinion}，改进影响：${r.improve}`).join('；')}；最终总结果：${award}`);
+  if(pass){ completeTask(i,t,award,total); }
+  showModal('🧑‍⚖️ 评审结果公布',body,[{text:'继续',cls:'primary',onClick:()=>{closeModal();render();checkSuccess();done();}}]);
+}
+function scoreFieldName(f){return {topic:'选题分',practice:'实践分',report:'报告分'}[f]}
+function completeTask(i,t,award,total){
+  const taskScore=t.snapshot.total;
+  let growthMultiplier=1; if(award.includes('二等奖')) growthMultiplier*=1.5; if(award.includes('一等奖')) growthMultiplier*=5; if(S.buffs.tempNextAwardSocietyMul!==1){growthMultiplier*=S.buffs.tempNextAwardSocietyMul; S.buffs.tempNextAwardSocietyMul=1;}
+  const done={name:t.name,category:t.category,taskScore,award,societyScore:0,growthMultiplier,promos:{},attended:false,age:0};
+  S.completed.push(done); S.publishedCount++;
+  let delta={};
+  const gain={A:{'三':{favor:2,energy:6},'二':{favor:3,energy:8},'一':{favor:4,energy:12}},B:{'三':{favor:1,energy:3},'二':{favor:1,energy:4},'一':{favor:2,energy:5}},C:{'三':{favor:0,energy:2},'二':{favor:0,energy:2},'一':{favor:1,energy:3}}};
+  const key=award.includes('一等奖')?'一':award.includes('二等奖')?'二':'三'; Object.assign(delta,gain[t.category][key]);
+  if(!S.firstAward){S.firstAward=true; delta.learning=(delta.learning||0)+1;}
+  if(t.category==='A'&&award.includes('一等奖')&&!S.firstAFirst){S.firstAFirst=true; delta.learning=(delta.learning||0)+1;}
+  const d=change(delta,'任务通过收益');
+  addLog('任务通过收益',`${t.name}：${award}`,`${t.category}类任务通过；学业分+${academicScoreOf(t.category)}；${d}`);
+  S.tasks[i]=null;
+}
+
+function baoYanOffer(done){
+  showModal('🌊 上岸渡劫：保研路线触发',`你在${S.month===24?'大二结束':'大三结束'}时达到了保研选项触发条件。<br>当前学业分：${academicTotal()}。<br>是否走保研路线？选择后当前毕业目标更新为：保研。`,[
+    {text:'继续本科毕业路线',cls:'ghost',onClick:()=>{addLog('保研选项','放弃保研路线','继续当前毕业目标：本科毕业');closeModal();done();}},
+    {text:'我要保研上岸',cls:'ok',onClick:()=>{confirmBaoYan();closeModal();done();}}
+  ],'baoyan');
+}
+function confirmBaoYan(){
+  S.isBaoYan=true; S.target='保研'; let res='当前毕业目标更新为：保研。';
+  if(S.role==='普通考生'){S.learning*=2;S.social*=2;S.favor*=2;S.coins*=2;res+='触发「我命由我不由天」效果：学习能力×2，社交能力×2，辅导员好感度×2，金币×2。'}
+  if(S.role==='高考状元'){S.learning+=2;res+='学习能力 +2。'}
+  if(S.role==='社交牛人'){S.social+=2;res+='社交能力 +2。'}
+  if(S.role==='家境优渥'){S.coins*=2;res+='金币翻倍。'}
+  if(S.role==='辅导员亲戚'){S.favor+=2;res+='辅导员好感度 +2。'}
+  if(S.role==='天选之子'){const m=Math.max(S.learning,S.social,S.favor);S.learning=m;S.social=m;S.favor=m;res+='触发查缺补漏效果：学习能力、社交能力、辅导员好感度均变为三者中的最高值。'}
+  addLog('确认保研','我要保研上岸',res); checkSlotUnlock(); render(); checkSuccess();
+}
+function checkSuccess(){
+  if(S.ended) return;
+  const a=academicTotal(), c=totals().counts, soc=societyTotal();
+  if(S.isBaoYan&&a>=7){
+    if(c.A>=5&&soc>2000&&S.hasRecommendation) return endGame('学术新星结局','顶尖院校直博 + 全额奖学金。');
+    if(c.A>=5&&soc>1000&&S.hasRecommendation) return endGame('名校直博结局','申到顶尖院校直博资格。');
+    if(c.A>=5&&soc>1000) return endGame('留校任教结局','留校担任辅导员。');
+    if(c.A>=4&&soc>500) return endGame('大厂offer结局','毕业直接入职名企。');
+    if(c.A>=3) return endGame('优秀保研生结局','保研时发表至少 3 项 A 类任务。');
+    return endGame('保研上岸结局','达成保研要求：学业分 >= 7。');
+  }
+}
+function achievements(){
+  const t=totals();
+  return [
+    ['喜结良缘',S.hasLover],['家财万贯',S.coins>30],['六边形战士',S.learning>12&&S.social>12&&S.favor>12&&S.coins>12],['诺奖苗子',S.learning>=20],['交际花',S.social>=20],['铁杆心腹',S.favor>=20],['精力满满',S.energy>=20],['百发百中',S.neverFailedReview],['我爱茶歇',S.teaCount>=3],['公费旅游',S.travelCount>=3],['竞赛狂魔',S.publishedCount>=10]
+  ];
+}
+function endGame(title, desc){
+  if(S.ended) return; S.ended=true; render();
+  const ach=achievements();
+  const body=`<p><b>所选角色：</b>${S.role}</p><p><b>生涯成就：</b>${desc}</p><p><b>最终统计：</b>学业分 ${academicTotal()}，综测分 ${societyTotal()}，A/B/C 类任务 ${totals().counts.A}/${totals().counts.B}/${totals().counts.C}。</p><h4>所有已点亮成就</h4><div class="achievements">${ach.map(([n,on])=>`<div class="ach ${on?'':'off'}">${on?'🏅':'🔒'} ${n}</div>`).join('')}</div>`;
+  addLog('结局触发',title,desc);
+  showModal(`🎬 ${title}`,body,[{text:'我要重开',cls:'danger',onClick:()=>{closeModal();startGame(selectedRole);}}],'end');
+}
+function confirmRestart(){showModal('🔄 我要重开','点击后将完全重置游戏状态，开启新一局游戏。',[{text:'取消',cls:'ghost',onClick:closeModal},{text:'我要重开',cls:'danger',onClick:()=>{closeModal();$('game').style.display='none';$('start').style.display='grid';initRoles();}}]);}
+function showRules(){showModal('📘 游戏目标与规则',`游戏目标是满足对应阶段的学业分数要求。<br>本科毕业要求：学业分 &gt;= 1。保研要求：学业分 &gt;= 7。<br><br>任务分为 A、B、C 三类：A类任务学业分+4，B类任务学业分+2，C类任务学业分+1。<br><br>本科学制为 4 年，游戏以 1 个月为 1 回合，总学制为 48 个月。超过学制仍未达成当前毕业目标，则触发延毕结局。<br><br>为保证保研路线完整可玩，本版本将本科毕业结局放在第48个月结算；属性失败和保研达标仍会立即结算。`);}
+
+initRoles();
+</script>
+</body>
+</html>
